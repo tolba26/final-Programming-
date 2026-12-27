@@ -2255,6 +2255,12 @@ function count(e){if(!e||!moving())return;const t=e.textContent,m=t.match(/^\d+/
 const HOME={h:'Two variables and one object',s:[['',{set:{a:V(20,34,'p1'),o:O(300,72,'Point',['x = 5','y = 2'])},ar:[['a','o']],out:'Point p1 = new Point(5, 2);'}],['',{set:{b:V(20,170,'p2')},ar:[['a','o'],['b','o']],out:'Point p2 = p1;'}],['',{set:{o:{r:['*x = 9','y = 2']}},hot:['o'],out:'p2.x = 9;'}],['',{set:{a:V(20,34,'p1','null')},ar:[['b','o']],out:'p1 = null;'}]]};
 function LOOP(el){PLAYER(el,HOME);$('.out',el).removeAttribute('aria-live');let k=0;if(!moving())return el._go(2);const t=setInterval(()=>{if(!el.isConnected||!moving())return clearInterval(t);if(document.hidden||!inView(el))return;k=(k+1)%4;el._go(k)},2300)}
 
+/* visit count: one hit for each browser, no name and no personal data. Works only on an https link, after the code is filled in. Open the link with #me first to leave your own device out */
+const GC='tolba';
+(()=>{if(!GC||location.protocol!=='https:')return;const K='javaoop_v';
+ try{if(localStorage.getItem(K))return;if(location.hash==='#me')return localStorage.setItem(K,'1')}catch(e){return}
+ const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>{try{localStorage.setItem(K,'1')}catch(e){}};i.src='https://'+GC+'.goatcounter.com/count?p=/&rnd='+Date.now()})();
+
 const LES={};
 LES[2]={t:'الكود بيوصل للمعالج إزاي؟',p:'رحلة ملف Java من لحظة ما تكتبه لحد ما يتنفّذ، وكل حاجة بتتخزن فين.',i:[
 {h:'في C بتترجم لكل نظام. في Java بتترجم مرة واحدة',s:[
