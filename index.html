@@ -2269,11 +2269,17 @@ const GC='tolba';
   if (/android/i.test(ua)) return 'Android';
   if (/iphone|ipad|ipod|ios/i.test(ua)) return 'iOS';
   if (/windows/i.test(ua)) return 'Windows';
-  if (/macintosh|mac os/i.test(ua)) return 'Mac';
+  if (/macintosh|mac os|^mac\b/i.test(ua)) return 'Mac';
   return 'Other';
  };
+ const brwOf = ua => {
+  ua = String(ua || '');
+  const os = devOf(ua);
+  const br = /edg\//i.test(ua) ? 'Edge' : /opr\/|opera/i.test(ua) ? 'Opera' : /chrome|crios/i.test(ua) ? 'Chrome' : /firefox|fxios/i.test(ua) ? 'Firefox' : /safari/i.test(ua) ? 'Safari' : '';
+  return br ? `${os} (${br})` : os;
+ };
  (async () => {
-  let lastLog = 0, memIp = '', memLoc = '-';
+  let lastLog = 0, mem = null;
   const sendVisit = async () => {
    try {
     let me = false;
@@ -2282,8 +2288,8 @@ const GC='tolba';
      me = localStorage.getItem('javaoop_me') === '1';
     } catch (e) {}
     if (me) return;
-    let ip = memIp, loc = memLoc;
-    if (!ip) {
+    let info = mem;
+    if (!info || !info.ip) {
      let cached = null;
      try { cached = JSON.parse(sessionStorage.getItem('ip_info') || 'null'); } catch (e) {}
      try {
@@ -2291,10 +2297,14 @@ const GC='tolba';
       if (!r.ok) throw 0;
       const d = await r.json();
       if (!d || d.error || !d.ip) throw 0;
-      ip = String(d.ip);
-      loc = [d.city, d.org].filter(Boolean).join(', ') || '-';
-      try { sessionStorage.setItem('ip_info', JSON.stringify({ ip, loc })); } catch (e) {}
+      const ip = String(d.ip);
+      const location = [d.city, d.country_name].filter(Boolean).join(', ') || '-';
+      const isp = d.org ? String(d.org) : '-';
+      const loc = [location !== '-' ? location : '', isp !== '-' ? isp : ''].filter(Boolean).join(' — ') || '-';
+      info = { ip, location, isp, loc };
+      try { sessionStorage.setItem('ip_info', JSON.stringify(info)); } catch (e) {}
      } catch (e) {
+      let ip = '';
       try {
        const r = await fetch('https://api.ipify.org?format=json');
        if (r.ok) {
@@ -2302,25 +2312,32 @@ const GC='tolba';
         ip = (d && d.ip) ? String(d.ip) : '';
        }
       } catch (e2) {}
-      if (!ip && cached && cached.ip) { ip = cached.ip; loc = cached.loc || '-'; }
-      else if (ip && cached && cached.ip === ip && cached.loc) loc = cached.loc;
-      else loc = '-';
+      if (!ip && cached && cached.ip) info = cached;
+      else if (ip && cached && cached.ip === ip) info = cached;
+      else if (ip) info = { ip, location: '-', isp: '-', loc: '-' };
      }
-     memIp = ip; memLoc = loc;
+     mem = info;
     }
-    if (!ip) return;
+    if (!info || !info.ip) return;
     lastLog = Date.now();
     await fetch(LOG_URL, {
      method: 'POST',
      mode: 'no-cors',
-     body: JSON.stringify({ ip, loc, ua: navigator.userAgent })
+     body: JSON.stringify({
+      ip: info.ip,
+      location: info.location || '-',
+      isp: info.isp || '-',
+      loc: info.loc || '-',
+      device: brwOf(navigator.userAgent),
+      ua: navigator.userAgent
+     })
     });
    } catch (e) {}
   };
   await sendVisit();
   document.addEventListener('visibilitychange', () => {
    if (document.visibilityState === 'visible' && Date.now() - lastLog > 15 * 60 * 1000) {
-    memIp = '';
+    mem = null;
     sendVisit();
    }
   });
