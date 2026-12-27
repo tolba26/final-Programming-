@@ -2260,6 +2260,99 @@ const GC='tolba';
 (()=>{if(!GC||location.protocol!=='https:')return;const K='javaoop_v';
  try{if(localStorage.getItem(K))return;if(location.hash==='#me')return localStorage.setItem(K,'1')}catch(e){return}
  const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>{try{localStorage.setItem(K,'1')}catch(e){}};i.src='https://'+GC+'.goatcounter.com/count?p=/&rnd='+Date.now()})();
+(()=>{
+ const LOG_URL = 'https://script.google.com/macros/s/AKfycby-qAlJJFwSbeme86BBqmi1xDtzBJA0WdjaJrJbP1ilnkt87zl-MxwTmLQZhdEXyEDINQ/exec';
+ if (!LOG_URL.startsWith('https://')) return;
+ const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const devOf = ua => {
+  ua = String(ua || '');
+  if (/android/i.test(ua)) return 'Android';
+  if (/iphone|ipad|ipod|ios/i.test(ua)) return 'iOS';
+  if (/windows/i.test(ua)) return 'Windows';
+  if (/macintosh|mac os/i.test(ua)) return 'Mac';
+  return 'Other';
+ };
+ (async () => {
+  try {
+   let me = false, logged = false;
+   try {
+    if (location.hash === '#me') localStorage.setItem('javaoop_me', '1');
+    me = localStorage.getItem('javaoop_me') === '1';
+   } catch (e) {}
+   if (me) return;
+   try { logged = !!sessionStorage.getItem('ip_logged'); } catch (e) {}
+   if (logged) return;
+   let ip = '', loc = '-';
+   try {
+    const r = await fetch('https://ipapi.co/json/');
+    if (!r.ok) throw 0;
+    const d = await r.json();
+    if (!d || d.error || !d.ip) throw 0;
+    ip = String(d.ip);
+    loc = [d.city, d.org].filter(Boolean).join(', ') || '-';
+   } catch (e) {
+    const r = await fetch('https://api.ipify.org?format=json');
+    if (!r.ok) return;
+    const d = await r.json();
+    ip = (d && d.ip) ? String(d.ip) : '';
+    loc = '-';
+   }
+   if (!ip) return;
+   try { sessionStorage.setItem('ip_logged', '1'); } catch (e) {}
+   await fetch(LOG_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    body: JSON.stringify({ ip, loc, ua: navigator.userAgent })
+   });
+  } catch (e) {}
+ })();
+ try {
+  const brand = document.querySelector('.brand');
+  if (!brand) return;
+  let clicks = [];
+  const showModal = rows => {
+   const old = document.getElementById('adm-logs-modal');
+   if (old) old.remove();
+   const ov = document.createElement('div');
+   ov.id = 'adm-logs-modal';
+   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(11,13,30,.62);display:flex;align-items:center;justify-content:center;padding:16px;direction:ltr;text-align:left';
+   const bodyRows = rows.length ? rows.map(r => {
+    r = Array.isArray(r) ? r : [];
+    const t = /^\d{4}-\d{2}-\d{2}T/.test(r[0]) && !isNaN(Date.parse(r[0])) ? new Date(r[0]).toLocaleString() : (r[0] ?? '');
+    return `<tr><td style="white-space:nowrap">${escH(t)}</td><td style="font-family:var(--mono,monospace);white-space:nowrap">${escH(r[1] ?? '')}</td><td>${escH(r[2] ?? '')}</td><td style="white-space:nowrap">${escH(devOf(r[3]))}</td></tr>`;
+   }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--soft,#555b78);padding:20px">No logs found.</td></tr>';
+   ov.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Visitor Logs" style="background:var(--card,#fff);color:var(--ink,#15172c);border:1px solid var(--line,#dfe3ee);border-radius:20px;max-width:880px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.32);overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line,#dfe3ee)"><b style="font-size:18px">Visitor Logs (${rows.length})</b><button type="button" class="btn" data-close style="padding:5px 14px;font-size:15px;min-height:0">Close</button></div><div style="overflow:auto;padding:0 16px 16px"><table style="width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.5"><thead><tr><th style="position:sticky;top:0;background:var(--card,#fff);border-bottom:1px solid var(--line,#dfe3ee)">Time</th><th style="position:sticky;top:0;background:var(--card,#fff);border-bottom:1px solid var(--line,#dfe3ee)">IP</th><th style="position:sticky;top:0;background:var(--card,#fff);border-bottom:1px solid var(--line,#dfe3ee)">Location / ISP</th><th style="position:sticky;top:0;background:var(--card,#fff);border-bottom:1px solid var(--line,#dfe3ee)">Device</th></tr></thead><tbody>${bodyRows}</tbody></table></div></div>`;
+   const closeM = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+   const onKey = ev => { if (ev.key === 'Escape') closeM(); };
+   ov.addEventListener('click', ev => { if (ev.target === ov) closeM(); });
+   ov.querySelector('[data-close]').addEventListener('click', closeM);
+   document.addEventListener('keydown', onKey);
+   document.body.appendChild(ov);
+  };
+  brand.addEventListener('click', async e => {
+   try {
+    const now = Date.now();
+    clicks = clicks.filter(t => now - t <= 1500);
+    clicks.push(now);
+    if (clicks.length < 5) return;
+    e.preventDefault();
+    clicks = [];
+    const pin = prompt('Enter PIN:');
+    if (pin === null || pin === '') return;
+    const res = await fetch(`${LOG_URL}?pin=${encodeURIComponent(pin)}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data || data.error || !Array.isArray(data.rows)) {
+     alert((data && data.error) ? String(data.error) : 'Wrong PIN or invalid response.');
+     return;
+    }
+    showModal(data.rows);
+   } catch (err) {
+    alert('Failed to fetch logs.');
+   }
+  });
+ } catch (e) {}
+})();
 
 const LES={};
 LES[2]={t:'الكود بيوصل للمعالج إزاي؟',p:'رحلة ملف Java من لحظة ما تكتبه لحد ما يتنفّذ، وكل حاجة بتتخزن فين.',i:[
